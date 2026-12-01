@@ -1,0 +1,35 @@
+# ---- Secrets (NEVER commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+service-account*.json
+
+# ---- Python environments / caches ----
+.venv/
+.venv-new/
+.venv-*/
+web/.venv-web/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# ---- Runtime / generated data ----
+data/
+out/
+*.db
+*.sqlite
+*.sqlite3
+eval/.cache/
+
+# ---- Local tooling / editor / OS ----
+.claude/
+.gstack/
+.DS_Store
+**/.DS_Store
+.idea/
+.vscode/
+tests/.tmp/

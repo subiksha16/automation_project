@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card block">
+  <p class="muted" style="margin: 0 0 0.85rem;">Last 100 actions across all cases.</p>
+  <table class="table">
+    <thead>
+      <tr><th>When</th><th>Case</th><th>Action</th><th>Actor</th></tr>
+    </thead>
+    <tbody>
+      {% for e in events %}
+      <tr>
+        <td class="muted" style="font-size: 0.85rem;">{{ e.created_at[:19].replace('T', ' ') }}</td>
+        <td><a href="/case/{{ e.case_id }}">#{{ e.case_id }}</a> &nbsp; <span class="muted">{{ e.subject[:48] }}{% if e.subject|length > 48 %}…{% endif %}</span></td>
+        <td><span class="audit-action">{{ e.action }}</span></td>
+        <td class="muted">{{ e.actor }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">No audit events yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

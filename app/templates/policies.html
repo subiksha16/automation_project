@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card block">
+  <h2>Knowledge base</h2>
+  <p>This console does not host PDFs. Your repo has <code>ingest.py</code> for PDFs → embeddings → Pinecone/Chroma. The <code>/api/process-email</code> endpoint queries those vectors to draft policy-grounded responses.</p>
+  <ul class="list">
+    <li>Processed text exports live under <code>../out/</code> in this workspace.</li>
+    <li>Point Make.com (or a worker) at the same index your HR assistant queries.</li>
+  </ul>
+</section>
+{% endblock %}

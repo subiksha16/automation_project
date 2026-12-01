@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="grid stats">
+  <article class="card stat accent-teal">
+    <p class="label">Total emails</p>
+    <p class="value">{{ total }}</p>
+    <p class="sub">all-time, classified</p>
+  </article>
+  <article class="card stat accent-olive">
+    <p class="label">Auto-replied</p>
+    <p class="value">{{ auto_total }}</p>
+    <p class="sub">sent without review</p>
+  </article>
+  <article class="card stat accent-teal">
+    <p class="label">Automation rate</p>
+    <p class="value">{{ auto_rate }}%</p>
+    <p class="sub">of all emails auto-sent</p>
+  </article>
+</section>
+
+<article class="card block" style="margin-top: 16px;">
+  <h2>Emails by category</h2>
+  <p class="muted" style="margin: 0 0 0.85rem; font-size: 0.85rem;">What kinds of emails the HR inbox receives — segregated by the Gmail labels.</p>
+  <div class="intent-bars">
+    {% for c in cats %}
+    <div class="intent-row">
+      <span class="intent-name">
+        {{ c.category }}
+        {% if c.auto_enabled %}<span class="badge badge-green" style="font-size: 10px; margin-left: 6px;">auto</span>{% endif %}
+      </span>
+      <span class="intent-bar"><span style="width: {{ c.bar_pct }}%; background: var(--teal);"></span></span>
+      <span class="intent-count">{{ c.total }}</span>
+    </div>
+    {% else %}
+    <p class="muted">No emails classified yet.</p>
+    {% endfor %}
+  </div>
+</article>
+
+<article class="card block" style="margin-top: 16px;">
+  <h2>Breakdown by status</h2>
+  <table class="table">
+    <thead>
+      <tr><th>Category</th><th>Total</th><th>Auto-sent</th><th>Approved</th><th>In review</th><th>Auto rate</th></tr>
+    </thead>
+    <tbody>
+      {% for c in cats %}
+      <tr>
+        <td><strong>{{ c.category }}</strong></td>
+        <td>{{ c.total }}</td>
+        <td>{{ c.auto_sent }}</td>
+        <td>{{ c.approved }}</td>
+        <td>{{ c.pending }}</td>
+        <td>{{ c.auto_rate }}%</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No category data yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</article>
+
+{% endblock %}

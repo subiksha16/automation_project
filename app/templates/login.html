@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light only">
+  <meta name="theme-color" content="#F7F1E5">
+  <title>Sign in · HR Mailbot</title>
+  <link rel="stylesheet" href="/static/app.css?v=20260617h">
+</head>
+<body class="login-body">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="brand-mark">HR</span>
+        <div>
+          <p class="login-title">HR Email Console</p>
+          <p class="login-sub">Sign in to review pending replies</p>
+        </div>
+      </div>
+
+      {% if error %}
+      <div class="login-error">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="/login" class="stack">
+        <label class="stack tight">
+          <span class="field-label">Username</span>
+          <input type="text" name="username" autocomplete="username" autofocus required>
+        </label>
+        <label class="stack tight">
+          <span class="field-label">Password</span>
+          <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn primary big full">Sign in</button>
+      </form>
+
+      <p class="login-foot">HR Mailbot</p>
+    </div>
+  </div>
+</body>
+</html>

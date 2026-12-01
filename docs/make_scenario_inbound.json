@@ -1,0 +1,144 @@
+{
+  "name": "HR Mailbot inbound (Gmail → API → Gmail)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-email:ActionWatchEmails",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_GMAIL_CONNECTION",
+        "folder": "INBOX",
+        "criteria": "all",
+        "markSeen": true,
+        "maxResults": 5
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": 0, "y": 0 },
+        "restore": { "parameters": { "__IMTCONN__": { "label": "Connect Gmail (YOUR_HR_MAILBOX@example.com)" } } },
+        "expect": [
+          { "name": "folder", "type": "folder", "label": "Folder" },
+          { "name": "criteria", "type": "select", "label": "Criteria" },
+          { "name": "markSeen", "type": "boolean", "label": "Mark messages as read" },
+          { "name": "maxResults", "type": "uinteger", "label": "Maximum number of results" }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": false,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "url": "https://YOUR-PUBLIC-HOST/api/process-email",
+        "method": "post",
+        "headers": [
+          { "name": "Content-Type", "value": "application/json" },
+          { "name": "x-api-key", "value": "REPLACE_WITH_APP_API_KEY" }
+        ],
+        "qs": [],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\n  \"external_id\": \"gmail-{{1.messageId}}\",\n  \"mailbox\": \"YOUR_HR_MAILBOX@example.com\",\n  \"subject\": \"{{1.subject}}\",\n  \"from\": \"{{1.from.address}}\",\n  \"thread_id\": \"{{1.threadId}}\",\n  \"body\": \"{{1.text}}\"\n}",
+        "timeout": "60",
+        "shareCookies": false,
+        "ca": "",
+        "rejectUnauthorized": true,
+        "followRedirect": true,
+        "useQuerystring": false,
+        "gzip": true,
+        "useMtls": false,
+        "followAllRedirects": false,
+        "parseResponse": true
+      },
+      "metadata": {
+        "designer": { "x": 300, "y": 0 },
+        "restore": {},
+        "expect": [
+          { "name": "method", "type": "select", "label": "Method" },
+          { "name": "url", "type": "text", "label": "URL" }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": { "designer": { "x": 600, "y": 0 } },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 4,
+              "module": "google-email:ActionReply",
+              "version": 1,
+              "parameters": {
+                "__IMTCONN__": "REPLACE_WITH_YOUR_GMAIL_CONNECTION"
+              },
+              "mapper": {
+                "messageId": "{{1.messageId}}",
+                "to": "{{1.from.address}}",
+                "subject": "Re: {{1.subject}}",
+                "html": "{{replace(2.draft_body; newline; \"<br>\")}}",
+                "contentType": "html",
+                "isReplyAll": false
+              },
+              "filter": {
+                "name": "Auto-reply (high confidence)",
+                "conditions": [
+                  [{ "a": "{{2.recommended_action}}", "o": "text:equal", "b": "auto_reply" }]
+                ]
+              },
+              "metadata": { "designer": { "x": 900, "y": -150 } }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "google-email:ActionCreateDraft",
+              "version": 1,
+              "parameters": {
+                "__IMTCONN__": "REPLACE_WITH_YOUR_GMAIL_CONNECTION"
+              },
+              "mapper": {
+                "to": "{{1.from.address}}",
+                "subject": "[HR REVIEW] Re: {{1.subject}}",
+                "html": "<p><strong>HR REVIEW NEEDED</strong> — confidence={{2.confidence}} · case_id={{2.case_id}} · intent={{2.intent}}</p><hr>{{replace(2.draft_body; newline; \"<br>\")}}",
+                "contentType": "html",
+                "threadId": "{{1.threadId}}"
+              },
+              "filter": {
+                "name": "Needs human review",
+                "conditions": [
+                  [{ "a": "{{2.recommended_action}}", "o": "text:equal", "b": "queue_for_review" }]
+                ]
+              },
+              "metadata": { "designer": { "x": 900, "y": 150 } }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": { "orphans": [] }
+  }
+}

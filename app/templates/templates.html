@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if auto_reply_disabled %}
+<article class="card block" style="border-left: 4px solid var(--warn);">
+  <strong>Auto-reply is globally OFF.</strong>
+  <p class="muted" style="margin: 4px 0 0;">The <code>DISABLE_AUTO_REPLY</code> env var is set, so no templates auto-send right now — emails still get drafted and queued for review. Remove that variable to let the toggles below take effect.</p>
+</article>
+{% endif %}
+
+<article class="card block">
+  <h2>How auto-reply works</h2>
+  <p class="muted" style="margin: 6px 0 0;">
+    When a new email contains one of a template's <strong>trigger phrases</strong> and that template has
+    <strong>Auto-send ON</strong>, its standard response is sent automatically (in-thread) and the case is
+    logged as <em>auto-sent</em> — it skips the review queue. The matched template's category becomes the
+    case label for statistics. Legal threats, verification cases asking for a supervisor's contact details,
+    emergencies, and high-risk messages are always routed to human review instead.
+  </p>
+</article>
+
+<section class="stack" style="gap: 16px; margin-top: 16px;">
+  {% for t in templates %}
+  <article class="card block">
+    <form method="post" action="/templates/{{ t.id }}/edit" class="stack" style="gap: 10px;">
+      <div class="row" style="justify-content: space-between; align-items: center;">
+        <span class="badge {% if t.auto_reply %}badge-green{% else %}badge-gray{% endif %} badge-dot">
+          {% if t.auto_reply %}Auto-send ON{% else %}Auto-send OFF{% endif %}
+        </span>
+        <span class="muted" style="font-size: 12px;">updated {{ t.updated_at[:10] }}</span>
+      </div>
+
+      <label class="field-label">Category</label>
+      <select name="category">
+        {% for c in categories %}
+        <option value="{{ c }}" {% if c == t.category %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+
+      <label class="field-label">Title</label>
+      <input type="text" name="title" value="{{ t.title }}" required>
+
+      <label class="field-label">Trigger phrases (one per line — email must contain one to match)</label>
+      <textarea name="triggers" rows="4">{{ t.trigger_phrases }}</textarea>
+
+      <label class="field-label">Standard response (sent verbatim)</label>
+      <textarea name="body" rows="10" required>{{ t.body }}</textarea>
+
+      <div class="row" style="gap: 8px; flex-wrap: wrap;">
+        <button type="submit" class="btn sm primary">Save changes</button>
+      </div>
+    </form>
+    <div class="row" style="gap: 8px; margin-top: 8px;">
+      <form method="post" action="/templates/{{ t.id }}/toggle" style="margin: 0;">
+        <button type="submit" class="btn sm">{% if t.auto_reply %}Turn auto-send OFF{% else %}Turn auto-send ON{% endif %}</button>
+      </form>
+      <form method="post" action="/templates/{{ t.id }}/delete" onsubmit="return confirm('Delete this template?');" style="margin: 0;">
+        <button type="submit" class="btn sm ghost" style="color: var(--danger);">Delete</button>
+      </form>
+    </div>
+  </article>
+  {% else %}
+  <article class="card block empty"><p class="muted">No templates yet. Add one below.</p></article>
+  {% endfor %}
+</section>
+
+<article class="card block" style="margin-top: 16px;">
+  <h2>Add a new template</h2>
+  <form method="post" action="/templates/new" class="stack" style="gap: 10px; margin-top: 10px;">
+    <label class="field-label">Category</label>
+    <select name="category">
+      {% for c in categories %}
+      <option value="{{ c }}">{{ c }}</option>
+      {% endfor %}
+    </select>
+    <label class="field-label">Title</label>
+    <input type="text" name="title" placeholder="e.g. Payment overdue — standard response" required>
+    <label class="field-label">Trigger phrases (one per line)</label>
+    <textarea name="triggers" rows="4" placeholder="payment overdue&#10;late fee&#10;charged twice"></textarea>
+    <label class="field-label">Standard response</label>
+    <textarea name="body" rows="8" placeholder="The exact reply text to send..." required></textarea>
+    <label class="row" style="gap: 8px; align-items: center;">
+      <input type="checkbox" name="auto_reply" value="1"> <span>Enable auto-send for this category</span>
+    </label>
+    <div><button type="submit" class="btn sm primary">Add template</button></div>
+  </form>
+</article>
+
+{% endblock %}

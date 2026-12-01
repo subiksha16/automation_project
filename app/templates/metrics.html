@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="grid stats">
+  <article class="card stat accent-teal">
+    <p class="label">Total cases</p>
+    <p class="value">{{ total_cases }}</p>
+    <p class="sub">all-time</p>
+  </article>
+  <article class="card stat accent-olive">
+    <p class="label">Avg confidence</p>
+    <p class="value">{{ "%.0f"|format(avg_conf * 100) }}%</p>
+    <p class="sub">AI's self-rated certainty</p>
+  </article>
+  <article class="card stat accent-olive">
+    <p class="label">Avg quality</p>
+    <p class="value">{{ "%.0f"|format(avg_quality * 100) }}%</p>
+    <p class="sub">conf · top score · risk-adjusted</p>
+  </article>
+  <article class="card stat accent-teal">
+    <p class="label">HR feedback rate</p>
+    <p class="value">{{ (feedback.great or 0) + (feedback.good or 0) + (feedback.needs_work or 0) + (feedback.wrong or 0) }}</p>
+    <p class="sub">cases with HR rating</p>
+  </article>
+</section>
+
+<section class="grid two">
+  <article class="card block">
+    <h2>How HR rates the AI drafts</h2>
+    <div class="intent-bars" style="margin-top: 0.85rem;">
+      {% set total_fb = (feedback.great or 0) + (feedback.good or 0) + (feedback.needs_work or 0) + (feedback.wrong or 0) %}
+      {% set tf = total_fb if total_fb > 0 else 1 %}
+      <div class="intent-row">
+        <span class="intent-name">Great</span>
+        <span class="intent-bar"><span style="width: {{ ((feedback.great or 0) / tf * 100)|int }}%; background: var(--success);"></span></span>
+        <span class="intent-count">{{ feedback.great or 0 }}</span>
+      </div>
+      <div class="intent-row">
+        <span class="intent-name">Good</span>
+        <span class="intent-bar"><span style="width: {{ ((feedback.good or 0) / tf * 100)|int }}%; background: var(--teal);"></span></span>
+        <span class="intent-count">{{ feedback.good or 0 }}</span>
+      </div>
+      <div class="intent-row">
+        <span class="intent-name">Needs work</span>
+        <span class="intent-bar"><span style="width: {{ ((feedback.needs_work or 0) / tf * 100)|int }}%; background: var(--warn);"></span></span>
+        <span class="intent-count">{{ feedback.needs_work or 0 }}</span>
+      </div>
+      <div class="intent-row">
+        <span class="intent-name">Wrong</span>
+        <span class="intent-bar"><span style="width: {{ ((feedback.wrong or 0) / tf * 100)|int }}%; background: var(--danger);"></span></span>
+        <span class="intent-count">{{ feedback.wrong or 0 }}</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="card block">
+    <h2>Intent breakdown</h2>
+    <p class="muted" style="margin: 0 0 0.85rem; font-size: 0.85rem;">Where employee questions cluster</p>
+    <table class="table">
+      <thead>
+        <tr><th>Intent</th><th>Cases</th><th>Avg conf</th><th>Avg quality</th></tr>
+      </thead>
+      <tbody>
+        {% for row in by_intent %}
+        <tr>
+          <td><strong>{{ row.intent or 'other' }}</strong></td>
+          <td>{{ row.total }}</td>
+          <td>{{ "%.0f"|format((row.avg_conf or 0) * 100) }}%</td>
+          <td>{{ "%.0f"|format((row.avg_quality or 0) * 100) }}%</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="muted">No intent data yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </article>
+</section>
+
+{% endblock %}

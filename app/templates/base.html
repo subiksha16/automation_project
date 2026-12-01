@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light only">
+  <meta name="theme-color" content="#F7F1E5">
+  <title>{{ title }} · HR Mailbot</title>
+  <link rel="stylesheet" href="/static/app.css?v=20260617h">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">
+      <span class="brand-mark">HR</span>
+      <span class="brand-sub">Mailbot</span>
+    </a>
+    <nav class="nav">
+      <a href="/" class="{% if request.url.path == '/' %}active{% endif %}">Dashboard</a>
+      <a href="/queue" class="{% if request.url.path.startswith('/queue') or request.url.path.startswith('/case') %}active{% endif %}">Review queue</a>
+      <a href="/categories" class="{% if request.url.path.startswith('/categories') %}active{% endif %}">Categories</a>
+      <a href="/metrics" class="{% if request.url.path.startswith('/metrics') %}active{% endif %}">Metrics</a>
+      <a href="/audit" class="{% if request.url.path.startswith('/audit') %}active{% endif %}">Audit log</a>
+    </nav>
+    <form method="post" action="/logout" style="margin: 0;">
+      <button type="submit" class="user-chip" style="border: 1px solid var(--line); cursor: pointer; background: var(--surface);">sign out</button>
+    </form>
+  </header>
+  <main>
+    {% block page_head %}
+    <div class="page-head">
+      <h1>{{ title }}</h1>
+    </div>
+    {% endblock %}
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    // Show-more / collapse toggles
+    document.addEventListener('click', function(e){
+      const btn = e.target.closest('.show-more');
+      if (!btn) return;
+      const tgt = document.querySelector(btn.dataset.target);
+      if (!tgt) return;
+      tgt.classList.toggle('expanded');
+      btn.textContent = tgt.classList.contains('expanded') ? 'Show less' : 'Show more';
+    });
+  </script>
+</body>
+</html>

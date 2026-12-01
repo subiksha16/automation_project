@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card block">
+  <h2>What we need from you</h2>
+  <p class="lead">To connect this demo UI to production email + RAG, gather the items below. Put secrets in environment variables or a vault—never commit them.</p>
+  <ol class="checklist">
+    <li><strong>Google Cloud project</strong> — Gmail API enabled; OAuth consent screen; create OAuth client (Web or Desktop as appropriate).</li>
+    <li><strong>Gmail / Workspace</strong> — Which mailbox receives HR questions; whether you use domain-wide delegation or per-user OAuth.</li>
+    <li><strong>Gemini</strong> — API key; used for embeddings and reply drafting.</li>
+    <li><strong>Vector store</strong> — Pinecone index name, region, API key (or confirm Chroma/pgvector instead).</li>
+    <li><strong>Routing rules</strong> — Confidence threshold for auto-send vs human-in-the-loop; allowed intents; escalation mailbox.</li>
+    <li><strong>Identity for this app</strong> — Google SSO, Okta, or email+password; roles (e.g. HR reviewer vs read-only auditor).</li>
+    <li><strong>Hosting</strong> — Where this FastAPI app runs (Fly, Render, AWS, etc.) and public HTTPS URL for webhooks.</li>
+    <li><strong>Make.com (recommended)</strong> — Add two Gmail watch modules (one per mailbox), then call <code>/api/process-email</code> with <code>mailbox</code>, <code>subject</code>, <code>from</code>, <code>thread_id</code>, <code>body</code>, <code>external_id</code>. The app handles parsing, retrieval, drafting, and queue creation.</li>
+    <li><strong>Approved callback (optional)</strong> — Set environment variable <code>MAKE_APPROVED_WEBHOOK_URL</code> so approved cases are sent back to Make for final Gmail send.</li>
+    <li><strong>API security (recommended)</strong> — Set <code>APP_API_KEY</code> and pass header <code>x-api-key</code> in Make HTTP modules.</li>
+  </ol>
+</section>
+<section class="card block">
+  <h2>Process email payload example</h2>
+  <pre class="code">curl -sS -X POST http://127.0.0.1:8765/api/process-email \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: your-app-key" \
+  -d '{
+    "external_id": "gmail-msg-abc123",
+    "mailbox": "hr@example.com",
+    "subject": "401k match question",
+    "from": "employee@company.com",
+    "thread_id": "threadxyz",
+    "body": "Hi HR, can you confirm what our 401k match is and how vesting works?"
+  }'</pre>
+  <p class="muted">Response includes <code>recommended_action</code>: <code>auto_reply</code> (send the draft), <code>queue_for_review</code> (a human approves it in this console), or <code>ignore</code> (automated/internal sender). Auto-reply stays off until <code>DISABLE_AUTO_REPLY=false</code>.</p>
+</section>
+<section class="card block">
+  <h2>Direct queue insert payload (advanced)</h2>
+  <pre class="code">curl -sS -X POST http://127.0.0.1:8765/api/webhook/inbound \
+  -H "Content-Type: application/json" \
+  -d '{
+    "external_id": "gmail-msg-abc123",
+    "mailbox": "hr@example.com",
+    "subject": "401k match question",
+    "from": "employee@company.com",
+    "thread_id": "threadxyz",
+    "confidence": 0.55,
+    "intent": "benefits",
+    "draft_body": "Thanks for reaching out...",
+    "retrieved_snippets": [{"source": "Benefits Guide.pdf", "score": 0.72, "excerpt": "Company match is..."}]
+  }'</pre>
+</section>
+{% endblock %}

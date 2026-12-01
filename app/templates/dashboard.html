@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="grid stats">
+  <article class="card stat {% if pending > 0 %}accent-attention{% else %}accent-good{% endif %}">
+    <p class="label">Pending review</p>
+    <p class="value">{{ pending }}</p>
+    <p class="sub">{% if pending > 0 %}{{ 'case' if pending == 1 else 'cases' }} awaiting HR{% else %}all clear{% endif %}</p>
+  </article>
+  <article class="card stat accent-brand">
+    <p class="label">Received today</p>
+    <p class="value">{{ received_today }}</p>
+    <p class="sub">across {{ by_intent|length }} intent{{ '' if by_intent|length == 1 else 's' }}</p>
+  </article>
+  <article class="card stat accent-good">
+    <p class="label">Sent today</p>
+    <p class="value">{{ sent_today }}</p>
+    <p class="sub">{{ sent_total }} sent all-time</p>
+  </article>
+  <article class="card stat {% if high_risk_pending > 0 %}accent-danger{% else %}accent-brand{% endif %}">
+    <p class="label">High-risk pending</p>
+    <p class="value">{{ high_risk_pending }}</p>
+    <p class="sub">{% if high_risk_pending > 0 %}careful review{% else %}no flagged topics{% endif %}</p>
+  </article>
+</section>
+
+<section class="grid priority">
+  <article class="card block">
+    <div class="row between" style="margin-bottom: 12px;">
+      <h2 style="margin: 0;">Priority queue</h2>
+      <a class="btn ghost sm" href="/queue">See all →</a>
+    </div>
+    {% if priority %}
+    <ul class="compact-list">
+      {% for c in priority %}
+      <li>
+        <div style="min-width: 0;">
+          <a class="subj" href="/case/{{ c.id }}">{{ c.subject }}</a>
+          <p class="sub-meta">
+            {{ c.from_email }} · {{ c.intent or 'other' }} ·
+            {% if c.risk_level == 'high' %}<span class="badge badge-red" style="padding: 1px 6px; font-size: 11px;">high risk</span>{% endif %}
+          </p>
+        </div>
+        <span class="badge badge-{{ c.aging_color }}">{{ c.pending_label }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted" style="text-align: center; padding: 20px 0;">Nothing pending. 🎉</p>
+    {% endif %}
+  </article>
+
+  <article class="card block">
+    <h2>Last 7 days received</h2>
+    <div class="week-trend">
+      {% for d in trend_days %}
+      <div class="week-bar">
+        <span class="count">{{ d.count }}</span>
+        <div class="bar" style="height: {{ (d.count / trend_max * 90)|int }}%"></div>
+        <span class="day">{{ d.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="divider"></div>
+    <p class="label">Avg AI confidence on pending</p>
+    <p style="margin: 4px 0 0; font-size: 32px; font-weight: 600; color: var(--teal-deep); font-variant-numeric: tabular-nums; line-height: 1;">{{ avg_conf_pct }}<span style="font-size: 18px; color: var(--ink-3); margin-left: 2px;">%</span></p>
+  </article>
+
+  <article class="card block">
+    <h2>By intent (7 days)</h2>
+    {% if by_intent %}
+    <div class="intent-bars">
+      {% set max_intent = by_intent[0].total if by_intent else 1 %}
+      {% for it in by_intent %}
+      <div class="intent-row">
+        <span class="intent-name">{{ it.intent or 'other' }}</span>
+        <span class="intent-bar"><span style="width: {{ (it.total / max_intent * 100)|int }}%"></span></span>
+        <span class="intent-count">{{ it.total }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">No data this week.</p>
+    {% endif %}
+  </article>
+</section>
+
+<section class="card block">
+  <h2>Recently sent</h2>
+  {% if recent_sent %}
+  <ul class="compact-list">
+    {% for c in recent_sent %}
+    <li>
+      <div style="min-width: 0;">
+        <a class="subj" href="/case/{{ c.id }}">{{ c.subject }}</a>
+        <p class="sub-meta">to {{ c.from_email }} · {{ c.intent or 'other' }}</p>
+      </div>
+      <span class="muted" style="font-size: 12.5px;">{{ c.sent_label }} ago</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted" style="text-align: center; padding: 16px 0;">No replies sent yet.</p>
+  {% endif %}
+</section>
+
+{% endblock %}

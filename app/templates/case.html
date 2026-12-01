@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block page_head %}{% endblock %}
+{% block content %}
+{% set c = case %}
+
+<div class="case-page">
+
+<article class="card case-header">
+  <div class="case-header-main">
+    <h2>{{ c.subject }}</h2>
+    <p class="meta">
+      From <strong>{{ c.from_email }}</strong> · {{ c.pending_label }} ago · intent <strong>{{ c.intent or 'other' }}</strong>
+    </p>
+  </div>
+  <div class="badges">
+    <span class="badge badge-{{ c.confidence_color }} badge-dot">AI {% if c.confidence is not none %}{{ "%.0f"|format(c.confidence * 100) }}%{% else %}—{% endif %}</span>
+    <span class="badge badge-{{ c.risk_color }} badge-dot">{{ c.risk_level or 'low' }} risk</span>
+    <span class="pill pill-{{ c.status }}">{{ c.status|replace('_', ' ') }}</span>
+  </div>
+</article>
+
+<section class="grid two">
+  <article class="card block">
+    <p class="field-label">Employee's message</p>
+    <div class="quote-box scroll-box">{{ c.inbound_body or '(original body not stored for this case)' }}</div>
+
+    {% if c.status == 'pending_review' %}
+    <form method="post" action="/case/{{ c.id }}/edit-draft" class="stack" id="draft-form" style="margin-top: 14px;">
+      <p class="field-label">Reply draft — edit before approving</p>
+      <textarea name="body" id="draft-body" required>{{ c.draft_body }}</textarea>
+      <input type="hidden" name="actor" value="{{ hr_email }}">
+      <div><button type="submit" class="btn sm">Save edits</button></div>
+    </form>
+    {% else %}
+    <p class="field-label" style="margin-top: 14px;">Reply that was sent</p>
+    <pre>{{ c.draft_body }}</pre>
+    {% endif %}
+  </article>
+
+  <aside class="card block">
+    <h2 style="margin-bottom: 4px;">Evidence</h2>
+    <p class="muted" style="font-size: 12.5px; margin: 0 0 10px;">Policy excerpts the AI used</p>
+    {% if c.snippets %}
+    <ul class="evidence">
+      {% for s in c.snippets[:6] %}
+      <li>
+        <p class="src"><strong>{{ s.source or 'source' }}</strong><span>match {{ "%.0f"|format((s.score or 0) * 100) }}%</span></p>
+        <div class="excerpt">{{ s.excerpt }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">No policy excerpts retrieved.</p>
+    {% endif %}
+
+    <div class="divider"></div>
+
+    <p class="field-label">Rate this AI draft</p>
+    <form method="post" action="/case/{{ c.id }}/feedback" class="stack tight">
+      <input type="hidden" name="actor" value="{{ hr_email }}">
+      <div class="rating-group">
+        <label class="rating-chip"><input type="radio" name="rating" value="great"><span>Great</span></label>
+        <label class="rating-chip"><input type="radio" name="rating" value="good"><span>Good</span></label>
+        <label class="rating-chip"><input type="radio" name="rating" value="needs_work"><span>Needs work</span></label>
+        <label class="rating-chip"><input type="radio" name="rating" value="wrong"><span>Wrong</span></label>
+      </div>
+      <div class="row" style="gap: 8px;">
+        <input type="text" name="note" placeholder="What should improve next time?">
+        <button type="submit" class="btn sm">Save</button>
+      </div>
+    </form>
+  </aside>
+</section>
+
+{% if c.status == 'pending_review' %}
+<div class="sticky-action">
+  <a class="btn ghost sm" href="/queue" style="margin-right: 4px;">← Queue</a>
+  <form method="post" action="/case/{{ c.id }}/delete" onsubmit="return confirm('Delete this case? This cannot be undone.');" style="margin: 0;">
+    <input type="hidden" name="actor" value="{{ hr_email }}">
+    <button type="submit" class="btn ghost sm" style="color: var(--danger);">Delete</button>
+  </form>
+  <div class="grow">
+    <strong>Ready to send?</strong>
+    <p class="muted" style="margin: 0;">Goes to {{ c.from_email }} in the same thread.</p>
+  </div>
+  <form method="post" action="/case/{{ c.id }}/approve" class="row">
+    <input type="hidden" name="actor" value="{{ hr_email }}">
+    <input type="text" name="note" placeholder="Audit note (optional)">
+    <button type="submit" class="btn primary big">Approve &amp; Send</button>
+  </form>
+</div>
+{% endif %}
+
+</div>
+{% endblock %}

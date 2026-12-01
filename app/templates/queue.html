@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if cases %}
+<p class="muted" style="margin-bottom: 16px; font-size: 14px;">
+  {{ cases|length }} case{{ '' if cases|length == 1 else 's' }} pending · oldest first
+</p>
+
+{% for c in cases %}
+<article class="case-card" onclick="window.location='/case/{{ c.id }}'">
+  <div class="case-main">
+    <div class="case-top">
+      <a href="/case/{{ c.id }}" class="case-subject">{{ c.subject }}</a>
+    </div>
+    <p class="case-meta">
+      <span><strong>{{ c.from_email }}</strong></span>
+      <span>intent · {{ c.intent or 'other' }}</span>
+    </p>
+    <p class="case-snippet">{{ c.draft_body }}</p>
+    <div class="case-badges">
+      <span class="badge badge-{{ c.confidence_color }} badge-dot">{% if c.confidence is not none %}{{ "%.0f"|format(c.confidence * 100) }}%{% else %}—{% endif %} confidence</span>
+      <span class="badge badge-{{ c.risk_color }} badge-dot">{{ c.risk_level or 'low' }} risk</span>
+      <span class="badge badge-{{ c.aging_color }}">{{ c.pending_label }}</span>
+    </div>
+  </div>
+  <div>
+    <a class="btn primary" href="/case/{{ c.id }}">Review →</a>
+  </div>
+</article>
+{% endfor %}
+
+{% else %}
+<section class="card block empty">
+  <h2>Inbox zero</h2>
+  <p>No cases waiting for HR review. New emails will appear here as they arrive.</p>
+</section>
+{% endif %}
+
+{% endblock %}
